@@ -1,0 +1,50 @@
+# Nightly fixed run of the basicElements Regression suite on Chromium.
+# Delegates test execution, Allure publishing, and summary generation to reusable workflows.
+name: Basic Elements Nightly UI Tests
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  run-basic-elements:
+    name: UI tests - basicElements
+    uses: ./.github/workflows/base-ui-tests.yml
+    with:
+      modules: basicElements
+      test_types: Regression
+      project: chromium
+      node_version: lts/*
+      workers: 1
+      retries: 0
+      timeout_minutes: 60
+
+  allure-report:
+    name: Generate and publish Allure report
+    needs: run-basic-elements
+    if: ${{ always() && (needs.run-basic-elements.result == 'success' || needs.run-basic-elements.result == 'failure') }}
+    uses: ./.github/workflows/allure-report.yml
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+
+  execution-summary:
+    name: Execution summary
+    needs: [run-basic-elements, allure-report]
+    if: ${{ always() }}
+    uses: ./.github/workflows/execution-summary.yml
+    with:
+      modules: basicElements
+      test_types: Regression
+      project: chromium
+      workers: '1'
+      retries: '0'
+      test_result: ${{ needs.run-basic-elements.result }}
+      report_url: ${{ needs.allure-report.outputs.page_url }}
+      report_generated: ${{ needs.allure-report.result == 'success' }}

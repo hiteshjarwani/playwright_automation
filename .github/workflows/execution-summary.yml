@@ -1,0 +1,139 @@
+# Reusable workflow summary for test configuration, results, and Allure links.
+# Downloads Allure result artifacts, counts statuses, and writes a Markdown run summary.
+name: Test Execution Summary
+
+on:
+  workflow_call:
+    inputs:
+      modules:
+        description: Selected test modules
+        required: true
+        type: string
+      test_types:
+        description: Selected test types
+        required: true
+        type: string
+      project:
+        description: Playwright browser project
+        required: true
+        type: string
+      workers:
+        description: Number of test workers
+        required: false
+        type: string
+        default: '1'
+      retries:
+        description: Number of test retries
+        required: false
+        type: string
+        default: '0'
+      test_result:
+        description: Result of the test job
+        required: true
+        type: string
+      quality_result:
+        description: Result of additional quality checks
+        required: false
+        type: string
+        default: ''
+      report_url:
+        description: Published Allure report URL
+        required: false
+        type: string
+        default: ''
+      report_generated:
+        description: Whether an HTML report artifact was generated
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+
+jobs:
+  summary:
+    name: Test execution summary
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Allure results
+        id: results
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
+      - name: Warn when Allure results are unavailable
+        if: ${{ steps.results.outcome == 'failure' }}
+        run: echo "::warning::Allure result artifacts could not be downloaded; test counts will be unavailable."
+      - name: Write workflow summary
+        env:
+          MODULES: ${{ inputs.modules }}
+          TEST_TYPES: ${{ inputs.test_types }}
+          PROJECT: ${{ inputs.project }}
+          WORKERS: ${{ inputs.workers }}
+          RETRIES: ${{ inputs.retries }}
+          TEST_RESULT: ${{ inputs.test_result }}
+          QUALITY_RESULT: ${{ inputs.quality_result }}
+          REPORT_URL: ${{ inputs.report_url }}
+          REPORT_GENERATED: ${{ inputs.report_generated }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const resultsDirectory = 'allure-results';
+          const counts = { passed: 0, failed: 0, broken: 0, skipped: 0, unknown: 0 };
+          const resultFiles = fs.existsSync(resultsDirectory)
+            ? fs.readdirSync(resultsDirectory).filter((file) => file.endsWith('-result.json'))
+            : [];
+          const countsAvailable = resultFiles.length > 0;
+
+          for (const file of resultFiles) {
+            const result = JSON.parse(fs.readFileSync(path.join(resultsDirectory, file), 'utf8'));
+            const status = Object.prototype.hasOwnProperty.call(counts, result.status)
+              ? result.status
+              : 'unknown';
+            counts[status] += 1;
+          }
+
+          const env = process.env;
+          const clean = (value) => String(value || 'N/A').replace(/[|\r\n]/g, ' ');
+          const runUrl = `${env.SERVER_URL}/${env.REPOSITORY}/actions/runs/${env.RUN_ID}`;
+          const reportLink = env.REPORT_URL
+            ? `[Open hosted Allure report](${env.REPORT_URL})`
+            : env.REPORT_GENERATED === 'true'
+              ? `[Download Allure report artifact](${runUrl})`
+              : countsAvailable
+                ? `[View Allure results artifact](${runUrl})`
+                : 'Unavailable';
+          const count = (status) => countsAvailable ? counts[status] : 'Unavailable';
+          const rows = [
+            ['Modules', clean(env.MODULES)],
+            ['Test types', clean(env.TEST_TYPES)],
+            ['Browser project', clean(env.PROJECT)],
+            ['Workers', clean(env.WORKERS)],
+            ['Retries', clean(env.RETRIES)],
+            ['Test job result', clean(env.TEST_RESULT)],
+            ['Quality checks', clean(env.QUALITY_RESULT || 'Not run')],
+            ['Total tests', countsAvailable ? resultFiles.length : 'Unavailable'],
+            ['Passed', count('passed')],
+            ['Failed', count('failed')],
+            ['Broken', count('broken')],
+            ['Skipped', count('skipped')],
+            ['Unknown', count('unknown')],
+            ['Allure report', reportLink],
+          ];
+          const summary = [
+            '## UI Test Execution Summary',
+            '',
+            '| Configuration / result | Value |',
+            '| --- | --- |',
+            ...rows.map(([name, value]) => `| ${name} | ${value} |`),
+            '',
+          ].join('\n');
+
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          NODE

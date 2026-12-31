@@ -1,0 +1,15 @@
+
+# Node modules
+node_modules/
+/playwright/.cache/
+/playwright/.auth/
+
+# Execution reports & results
+/allure-results
+/allure-report/
+/test-results/
+/playwright-report/
+/blob-report/
+
+# Envrionment file
+.env
