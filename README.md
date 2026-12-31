@@ -26,7 +26,7 @@ The reusable base workflow uploads each run's `allure-results` artifact. Schedul
 
 The separate `.github/workflows/pre-merge.yml` runs for pull requests to any target branch. It has two checks: **Type-check and lint** and a Chromium **Smoke tests** job.
 
-To block merging while these checks are pending and when they fail, configure GitHub branch protection or a repository ruleset for the target branch and require **Type-check and lint** and **Smoke tests**. Workflow YAML cannot enforce merge restrictions by itself. In repository settings, go to **Settings → Branches** (or **Settings → Rules → Rulesets**), edit the protection for the PR target branches, enable **Require status checks to pass before merging**, and select both checks. Remove any previous **Pre-merge gate** requirement. Until those settings are updated, GitHub may allow merging while checks are running or failing.
+The branch ruleset should target all branches and require both **Type-check and lint** and **Smoke tests**. GitHub blocks PR merging while either required check is pending or failing; no separate gate job is needed.
 
 ## Local setup and configuration
 
