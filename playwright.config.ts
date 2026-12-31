@@ -29,7 +29,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries,
   workers,
-  reporter: [['allure-playwright', { resultsDir: allurePaths.resultsDir }]],
+  reporter: [
+    ['list', { printSteps: true, printFailuresInline: true }],
+    ['allure-playwright', { resultsDir: allurePaths.resultsDir }],
+  ],
   use: {
     headless: true,
     baseURL: 'https://playwright-playground.com/',
