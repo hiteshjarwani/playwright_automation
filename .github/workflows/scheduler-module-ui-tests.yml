@@ -1,6 +1,6 @@
 # Nightly fixed run of the basicElements Regression suite on Chromium.
 # Delegates test execution, Allure publishing, and summary generation to reusable workflows.
-name: Basic Elements Nightly UI Tests
+name: '[Scheduled] Basic Elements Nightly UI Tests'
 
 on:
   schedule:

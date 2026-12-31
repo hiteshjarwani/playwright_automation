@@ -1,8 +1,7 @@
 // Builds a Playwright tag filter from comma-separated MODULES and TEST_TYPES values.
 // Test types are validated here; unknown modules are left for Playwright to report as no tests.
 import './environment';
-import { TEST_MODULES } from '../constants/test-modules';
-import { TEST_TYPES } from '../constants/test-types';
+import { TEST_MODULES, TEST_TYPES } from '../constants';
 
 const requestedModules = (process.env.MODULES ?? TEST_MODULES.BASIC_ELEMENTS)
   .split(',')
