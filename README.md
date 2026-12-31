@@ -24,7 +24,9 @@ The reusable `.github/workflows/base-ui-tests.yml` runs tests with the inputs pr
 
 The reusable base workflow uploads each run's `allure-results` artifact. Scheduler and manual runs publish the latest report to GitHub Pages. Configure the repository's Pages source as **GitHub Actions** in **Settings → Pages** if it is not already enabled. The report URL appears in the workflow summary and deployment environment; each deployment replaces the previous report.
 
-The separate `.github/workflows/pre-merge.yml` runs for pull requests to any target branch. It runs TypeScript checking, ESLint, and a Chromium Smoke test job.
+The separate `.github/workflows/pre-merge.yml` runs for pull requests to any target branch. It runs TypeScript checking, ESLint, and a Chromium Smoke test, then reports a single `Pre-merge gate` status that succeeds only when both jobs pass.
+
+To block merging while these checks are pending and when they fail, configure GitHub branch protection or a repository ruleset for the target branch and require the **Pre-merge gate** status check. Workflow YAML cannot enforce merge restrictions by itself. In repository settings, go to **Settings → Branches** (or **Settings → Rules → Rulesets**), add or edit the protection for the PR target branch, enable **Require status checks to pass before merging**, and select **Pre-merge gate**. Until that setting is enabled, GitHub may allow merging while checks are running or failing.
 
 ## Local setup and configuration
 

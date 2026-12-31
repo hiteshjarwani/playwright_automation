@@ -1,5 +1,5 @@
-# Pull-request quality gate for TypeScript, lint, and Chromium Smoke tests.
-# Invokes the shared execution summary after checks and tests finish.
+# Pull-request checks for TypeScript, lint, and Chromium Smoke tests.
+# The final gate is intended as the required branch-protection check; summary runs independently.
 name: Pre-merge checks
 
 on:
@@ -36,6 +36,22 @@ jobs:
       node_version: lts/*
       workers: 1
       retries: 0
+
+  pre-merge-gate:
+    name: Pre-merge gate
+    needs: [quality, smoke-tests]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require quality checks and Smoke tests to pass
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          SMOKE_RESULT: ${{ needs.smoke-tests.result }}
+        run: |
+          if [[ "$QUALITY_RESULT" != "success" || "$SMOKE_RESULT" != "success" ]]; then
+            echo "Pre-merge checks did not all succeed (quality: $QUALITY_RESULT, smoke tests: $SMOKE_RESULT)." >&2
+            exit 1
+          fi
 
   execution-summary:
     name: Execution summary
