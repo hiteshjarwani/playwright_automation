@@ -110,7 +110,10 @@ jobs:
                 ? `[View Allure results artifact](${runUrl})`
                 : 'Unavailable';
           const count = (status) => countsAvailable ? counts[status] : 'Unavailable';
+          const testStatus =
+            env.TEST_RESULT === 'success' ? '✅ Passed' : '❌ Failed';
           const rows = [
+            ['Test outcome', testStatus],
             ['Modules', clean(env.MODULES)],
             ['Test types', clean(env.TEST_TYPES)],
             ['Browser project', clean(env.PROJECT)],

@@ -8,6 +8,9 @@ on:
       page_url:
         description: Published GitHub Pages URL
         value: ${{ jobs.deploy.outputs.page_url }}
+      report_generated:
+        description: Whether the Allure report artifact was generated
+        value: ${{ jobs.generate.outputs.report_generated }}
 
 permissions:
   actions: read
@@ -19,6 +22,8 @@ jobs:
   generate:
     name: Generate Allure report
     runs-on: ubuntu-latest
+    outputs:
+      report_generated: ${{ steps.upload_report.outcome == 'success' }}
     permissions:
       actions: read
       contents: read
@@ -46,6 +51,7 @@ jobs:
       - name: Generate Allure report
         run: npm run allure:generate
       - name: Upload generated report artifact
+        id: upload_report
         uses: actions/upload-artifact@v4
         with:
           name: allure-report

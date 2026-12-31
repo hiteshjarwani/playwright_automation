@@ -68,4 +68,4 @@ jobs:
       retries: '0'
       test_result: ${{ needs.run-tests.result }}
       report_url: ${{ needs.allure-report.outputs.page_url }}
-      report_generated: ${{ needs.allure-report.result == 'success' }}
+      report_generated: ${{ needs.allure-report.outputs.report_generated == 'true' }}
