@@ -1,0 +1,90 @@
+# Reusable Playwright runner configured by its caller with modules, tags, and browser settings.
+# Installs dependencies and browsers, runs the selected tests, and uploads Allure results.
+name: Base UI Tests
+on:
+  workflow_call:
+    inputs:
+      modules:
+        description: Comma-separated module tags declared in constants/test-modules.ts
+        required: false
+        type: string
+        default: basicElements
+      test_types:
+        description: Comma-separated test types declared in constants/test-types.ts
+        required: false
+        type: string
+        default: Regression
+      project:
+        description: Playwright browser project, or all configured projects
+        required: false
+        type: string
+        default: chromium
+      node_version:
+        description: Node.js version
+        required: false
+        type: string
+        default: lts/*
+      workers:
+        description: Number of parallel test workers
+        required: false
+        type: number
+        default: 1
+      retries:
+        description: Number of retries for failed tests
+        required: false
+        type: number
+        default: 0
+      timeout_minutes:
+        description: Maximum job runtime in minutes
+        required: false
+        type: number
+        default: 60
+permissions:
+  contents: read
+jobs:
+  test:
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Read Allure results path
+        id: allure_paths
+        run: |
+          node <<'NODE' >> "$GITHUB_OUTPUT"
+          const { resultsDir } = require('./config/allure-paths.json');
+          process.stdout.write(`resultsDir=${resultsDir}\n`);
+          NODE
+      - name: Install Playwright browser
+        env:
+          PROJECT: ${{ inputs.project }}
+        run: |
+          if [[ "$PROJECT" == all ]]; then
+            npx playwright install --with-deps
+          else
+            npx playwright install --with-deps "$PROJECT"
+          fi
+      - name: Run Playwright tests
+        env:
+          MODULES: ${{ inputs.modules }}
+          TEST_TYPES: ${{ inputs.test_types }}
+          PROJECT: ${{ inputs.project }}
+          WORKERS: ${{ inputs.workers }}
+          RETRIES: ${{ inputs.retries }}
+        run: |
+          args=(--workers "$WORKERS" --retries "$RETRIES")
+          if [[ "$PROJECT" != all ]]; then
+            args+=(--project "$PROJECT")
+          fi
+          npx playwright test "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: allure-results-${{ inputs.modules }}-${{ inputs.test_types }}
+          path: ${{ steps.allure_paths.outputs.resultsDir }}
+          retention-days: 30

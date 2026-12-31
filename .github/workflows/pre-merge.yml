@@ -1,0 +1,38 @@
+# Pull-request checks for TypeScript, lint, and Chromium Smoke tests.
+# Require these two job checks directly in the repository ruleset.
+name: Pre-merge checks
+
+on:
+  pull_request:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  quality:
+    name: Type-check and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Type-check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+
+  smoke-tests:
+    name: Smoke tests
+    uses: ./.github/workflows/base-ui-tests.yml
+    with:
+      modules: basicElements
+      test_types: Smoke
+      project: chromium
+      node_version: lts/*
+      workers: 1
+      retries: 0

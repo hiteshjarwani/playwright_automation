@@ -1,0 +1,90 @@
+# Manual Actions entry point exposing test settings through GitHub's workflow input form.
+# Passes those values to the reusable test runner, report publisher, and summary workflow.
+name: Manual UI Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      modules:
+        description: Comma-separated test modules
+        required: true
+        type: string
+        default: basicElements
+      test_types:
+        description: Comma-separated test types
+        required: true
+        type: string
+        default: Regression
+      project:
+        description: Playwright browser project
+        required: true
+        type: choice
+        default: chromium
+        options:
+          - chromium
+          - firefox
+          - webkit
+          - all
+      node_version:
+        description: Node.js version
+        required: true
+        type: string
+        default: lts/*
+      workers:
+        description: Number of parallel test workers
+        required: true
+        type: number
+        default: 1
+      retries:
+        description: Number of retries for failed tests
+        required: true
+        type: number
+        default: 0
+      timeout_minutes:
+        description: Maximum job runtime in minutes
+        required: true
+        type: number
+        default: 60
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  run-tests:
+    name: UI tests
+    uses: ./.github/workflows/base-ui-tests.yml
+    with:
+      modules: ${{ inputs.modules }}
+      test_types: ${{ inputs.test_types }}
+      project: ${{ inputs.project }}
+      node_version: ${{ inputs.node_version }}
+      workers: ${{ inputs.workers }}
+      retries: ${{ inputs.retries }}
+      timeout_minutes: ${{ inputs.timeout_minutes }}
+
+  allure-report:
+    name: Generate and publish Allure report
+    needs: run-tests
+    if: ${{ always() && (needs.run-tests.result == 'success' || needs.run-tests.result == 'failure') }}
+    uses: ./.github/workflows/allure-report.yml
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+
+  execution-summary:
+    name: Execution summary
+    needs: [run-tests, allure-report]
+    if: ${{ always() }}
+    uses: ./.github/workflows/execution-summary.yml
+    with:
+      modules: ${{ inputs.modules }}
+      test_types: ${{ inputs.test_types }}
+      project: ${{ inputs.project }}
+      workers: ${{ format('{0}', inputs.workers) }}
+      retries: ${{ format('{0}', inputs.retries) }}
+      test_result: ${{ needs.run-tests.result }}
+      report_url: ${{ needs.allure-report.outputs.page_url }}
+      report_generated: ${{ needs.allure-report.result == 'success' }}

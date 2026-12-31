@@ -1,0 +1,75 @@
+# Reusable report pipeline that combines test-result artifacts and generates Allure HTML.
+# Uploads the report artifact and deploys it to GitHub Pages for non-PR runs.
+name: Generate and Publish Allure Report
+
+on:
+  workflow_call:
+    outputs:
+      page_url:
+        description: Published GitHub Pages URL
+        value: ${{ jobs.deploy.outputs.page_url }}
+
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  generate:
+    name: Generate Allure report
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Read Allure directories
+        id: allure_paths
+        run: |
+          node <<'NODE' >> "$GITHUB_OUTPUT"
+          const { resultsDir, reportDir } = require('./config/allure-paths.json');
+          process.stdout.write(`resultsDir=${resultsDir}\nreportDir=${reportDir}\n`);
+          NODE
+      - name: Download Allure results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          path: ${{ steps.allure_paths.outputs.resultsDir }}
+          merge-multiple: true
+      - name: Generate Allure report
+        run: npm run allure:generate
+      - name: Upload generated report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: ${{ steps.allure_paths.outputs.reportDir }}
+          retention-days: 30
+      - name: Upload report for GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.allure_paths.outputs.reportDir }}
+
+  deploy:
+    name: Deploy Allure report
+    needs: generate
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
