@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { TEST_MODULES } from '../../constants/test-modules';
+import { TEST_MODULES, TEST_TYPES } from '../../constants';
 import { SideBarNavigator } from '../../pages/sideBarNavigator';
 import { InputPage } from '../../pages/basicElements/inputs';
 import { CommonPageElements } from '../../pages/commonPageElements';
-import { TEST_TYPES } from '../../constants/test-types';
 
 test.describe(
   'Inputs',

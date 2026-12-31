@@ -1,10 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { TEST_MODULES } from '../../constants/test-modules';
+import { TEST_MODULES, TEST_TYPES } from '../../constants';
 import { SideBarNavigator } from '../../pages/sideBarNavigator';
 import { DropdownPage } from '../../pages/basicElements/dropdowns';
 import { CommonPageElements } from '../../pages/commonPageElements';
 import { ROUTES } from '../../constants/routes-constants';
-import { TEST_TYPES } from '../../constants/test-types';
 
 test.describe(
   'Dropdowns',

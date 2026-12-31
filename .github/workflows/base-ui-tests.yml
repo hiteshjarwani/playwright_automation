@@ -5,12 +5,12 @@ on:
   workflow_call:
     inputs:
       modules:
-        description: Comma-separated module tags declared in constants/test-modules.ts
+        description: Module tags declared in constants/index.ts
         required: false
         type: string
         default: basicElements
       test_types:
-        description: Comma-separated test types declared in constants/test-types.ts
+        description: Test types declared in constants/index.ts
         required: false
         type: string
         default: Regression
