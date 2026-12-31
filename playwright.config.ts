@@ -36,7 +36,9 @@ export default defineConfig({
   use: {
     headless: true,
     baseURL: 'https://playwright-playground.com/',
-    trace: 'on-first-retry',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
   },
 
   projects: browserProjects,
